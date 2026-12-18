@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clone Machine — Ultra Preview</title><style>
+:root{--panel:rgba(7,13,25,.78);--line:rgba(165,206,255,.22);--cyan:#63e8ff;--green:#76ffc1;--pink:#ff75ae;--gold:#ffc66e}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#03060c;color:#edf6ff;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial}canvas{display:block;width:100vw;height:100vh}.ui{position:fixed;z-index:10;pointer-events:none}.bar{top:14px;left:14px;right:14px;display:flex;gap:9px;align-items:center}.pill{padding:9px 12px;border-radius:13px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 35px #0007;backdrop-filter:blur(12px);font-size:12px;color:#aebbd0}.pill b{color:#fff}.brand{font-weight:900;letter-spacing:.11em;color:#effcff}.tip{margin-left:auto}.objective{top:76px;left:50%;transform:translateX(-50%);padding:10px 17px;border-radius:999px;background:var(--panel);border:1px solid #63e8ff38;box-shadow:0 10px 30px #0006;backdrop-filter:blur(10px);font-size:13px}.objective b{color:var(--cyan)}.prompt{left:50%;bottom:32px;transform:translateX(-50%);padding:11px 15px;border-radius:12px;background:rgba(7,12,22,.88);border:1px solid #fff2;box-shadow:0 12px 35px #0008;font-size:13px;opacity:0;transition:.16s}.prompt.show{opacity:1}.help{left:14px;bottom:14px;max-width:350px;padding:10px 13px;border-radius:12px;background:#070c1699;border:1px solid #a5ceff18;font-size:11px;color:#91a1b9;line-height:1.45}.overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#4b81bd33,#02040ae8 65%);backdrop-filter:blur(8px)}.hidden{display:none}.card{width:min(700px,91vw);padding:36px;border-radius:26px;text-align:center;background:linear-gradient(180deg,#12203af5,#070c17f5);border:1px solid #aed5ff38;box-shadow:0 40px 130px #0009,0 0 80px #63e8ff12}.logo{width:82px;height:82px;margin:0 auto 17px;border-radius:25px;display:grid;place-items:center;font-size:35px;background:radial-gradient(circle at 35% 25%,#dffcff,#62bfff 42%,#19284a 76%);box-shadow:0 0 55px #63e8ff32}h1{margin:0 0 9px;font-size:42px;letter-spacing:-.045em}.sub{max-width:570px;margin:0 auto 24px;color:#aab9cf;line-height:1.6}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}.stats div{padding:13px;border-radius:13px;background:#ffffff06;border:1px solid #ffffff0b;font-size:11px;color:#91a0b8}.stats b{display:block;font-size:18px;color:#eef7ff;margin-bottom:3px}button{border:0;border-radius:13px;padding:13px 24px;font-weight:900;color:#06111d;cursor:pointer;background:linear-gradient(135deg,#7da6ff,#63e8ff);box-shadow:0 12px 30px #63e8ff20}button:hover{filter:brightness(1.09);transform:translateY(-1px)}.small{margin-top:12px;color:#6e7d96;font-size:11px}kbd{padding:2px 6px;border-radius:5px;background:#132038;border:1px solid #344a6d;color:#eef6ff;font-weight:800}
+</style></head><body><canvas id="game"></canvas><div class="ui bar"><div class="pill brand">CLONE // LAB</div><div class="pill">ROOM <b id="roomNo">1 / 3</b></div><div class="pill">CLONES <b id="cloneNo">0</b></div><div class="pill">TIME <b id="runTime">0:00</b></div><div class="pill">SYNC <b id="sync">100%</b></div><div class="pill tip">WASD / arrows · E · R</div></div><div class="ui objective">Objective: <b id="objectiveText">reach the pressure plate</b></div><div id="prompt" class="ui prompt"></div><div class="ui help">Move with <kbd>W A S D</kbd> or arrows. Your timeline records your path. Get to the clone machine and press <kbd>E</kbd> to spawn a replay clone. Each pressure plate opens its matching red door, which fills a real wall gap when closed.</div>
+<div id="start" class="overlay"><div class="card"><div class="logo">◈</div><h1>Clone Machine</h1><p class="sub">A bigger, more polished playable preview with three laboratory rooms, chained pressure plates, multiple timelines and a final extraction chamber.</p><div class="stats"><div><b>3</b>ROOMS</div><div><b>6</b>CLONE LIMIT</div><div><b>∞</b>TIMELINES</div></div><button id="startBtn">Start Experiment</button><div class="small">Ultra Preview Build</div></div></div>
+<div id="win" class="overlay hidden"><div class="card"><div class="logo">✓</div><h1>Experiment Complete</h1><p class="sub">All laboratory rooms are solved and the extraction gate has opened.</p><div class="stats"><div><b>3 / 3</b>ROOMS</div><div><b id="finalClones">0</b>CLONES</div><div><b id="finalTime">0:00</b>TOTAL TIME</div></div><button id="againBtn">Run Again</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const keys=new Set();addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['w','a','s','d','e','r','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();keys.add(k);if(k==='r'&&started)resetAll();if(k==='e'&&started)interact()});addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
+const WORLD={w:1760,h:980};const levels=[
+{name:'Calibration',start:[150,760],machine:[145,150],plates:[[500,220]],doors:[[690,340,22,310]],walls:[[690,70,22,270],[690,650,22,240]],exit:[1300,120,250,180]},
+{name:'Dual Timeline',start:[150,180],machine:[145,760],plates:[[430,620],[880,300]],doors:[[650,340,22,130],[1030,370,22,250]],walls:[[650,70,22,270],[650,470,22,410],[1030,70,22,300],[1030,620,22,270]],exit:[1360,120,230,180]},
+{name:'Extraction',start:[150,800],machine:[145,130],plates:[[430,150],[830,700],[1170,390]],doors:[[450,350,22,260],[880,350,22,260],[1240,350,22,260]],walls:[[450,70,22,280],[450,610,22,280],[880,70,22,280],[880,610,22,280],[1240,70,22,280],[1240,610,22,280]],exit:[1390,400,210,180]}
+];
+let level=0,room,player,clones,recording,parts,stars,elapsed=0,started=false,totalClones=0,last=performance.now(),pulse=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;function copy(v){return JSON.parse(JSON.stringify(v))}
+function loadLevel(){room=copy(levels[level]);player={x:room.start[0],y:room.start[1],r:18,vx:0,vy:0};clones=[];recording=[];room.plates=room.plates.map(p=>({x:p[0],y:p[1],w:130,h:60,held:false}));room.doors=room.doors.map(d=>({x:d[0],y:d[1],w:d[2],h:d[3],open:0}));room.machine={x:room.machine[0],y:room.machine[1],w:160,h:100};room.exit={x:room.exit[0],y:room.exit[1],w:room.exit[2],h:room.exit[3]};room.walls=room.walls.map(w=>({x:w[0],y:w[1],w:w[2],h:w[3]}));room.wallGates=[];parts=[];stars=Array.from({length:170},()=>({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,s:.3+Math.random()*1.7,a:.1+Math.random()*.4}));pulse=1;ui()}
+function hit(r,c){const X=clamp(c.x,r.x,r.x+r.w),Y=clamp(c.y,r.y,r.y+r.h);return Math.hypot(c.x-X,c.y-Y)<c.r}function blocked(e,nx,ny){const t={...e,x:nx,y:ny};if(t.x-t.r<94||t.x+t.r>1666||t.y-t.r<94||t.y+t.r>886)return true;for(const w of room.walls)if(hit(w,t))return true;for(const d of room.doors)if(d.open<.78&&hit(d,t))return true;return false}function move(e,dx,dy){if(!blocked(e,e.x+dx,e.y))e.x+=dx;if(!blocked(e,e.x,e.y+dy))e.y+=dy}
+function onPlate(e,p){return e.x>p.x-12&&e.x<p.x+p.w+12&&e.y>p.y-12&&e.y<p.y+p.h+12}function nearMachine(){return Math.hypot(player.x-(room.machine.x+80),player.y-(room.machine.y+50))<145}function interact(){if(recording.length<45||!nearMachine()||clones.length>=6)return;clones.push({path:recording.slice(),frame:0,x:recording[0].x,y:recording[0].y,r:18});recording=[];totalClones++;burst(room.machine.x+80,room.machine.y+50,35);pulse=1}
+function burst(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*TAU,s=1+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:30+Math.random()*45,max:75,size:1+Math.random()*3})}}
+function allHeld(){return room.plates.every(p=>p.held)}function update(dt){if(!started)return;elapsed+=dt;pulse=Math.max(0,pulse-dt*2.2);let ax=0,ay=0;if(keys.has('w')||keys.has('ArrowUp'))ay--;if(keys.has('s')||keys.has('ArrowDown'))ay++;if(keys.has('a')||keys.has('ArrowLeft'))ax--;if(keys.has('d')||keys.has('ArrowRight'))ax++;if(ax||ay){let m=Math.hypot(ax,ay);ax/=m;ay/=m;player.vx+=(ax*520-player.vx)*Math.min(1,dt*11);player.vy+=(ay*520-player.vy)*Math.min(1,dt*11)}else{player.vx*=Math.pow(.001,dt);player.vy*=Math.pow(.001,dt)}move(player,player.vx*dt,player.vy*dt);recording.push({x:player.x,y:player.y});if(recording.length>2200)recording.shift();for(const c of clones){if(c.frame<c.path.length){const p=c.path[c.frame++];c.x=p.x;c.y=p.y}}room.plates.forEach(p=>p.held=onPlate(player,p)||clones.some(c=>onPlate(c,p)));room.wallGates.forEach(g=>{const active=room.plates[g.plate]?.held??false;const target=active?1:0;g.progress+=(target-g.progress)*Math.min(1,dt*4.5)});room.doors.forEach((d,i)=>{const needed=i<room.plates.length?room.plates[i].held:allHeld();d.open+=((needed?1:0)-d.open)*Math.min(1,dt*7)});if(level===2&&allHeld())room.doors.forEach(d=>d.open=Math.min(1,d.open+dt*4));if(player.x>room.exit.x&&player.x<room.exit.x+room.exit.w&&player.y>room.exit.y&&player.y<room.exit.y+room.exit.h&&allHeld()){burst(player.x,player.y,55);if(level<2){level++;loadLevel()}else finish()}parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.986;p.vy*=.986;p.life--});parts=parts.filter(p=>p.life>0);ui()}
+function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c.replace('A',a));g.addColorStop(1,c.replace('A','0'));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}function rr(x,y,w,h,r){const q=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+q,y);ctx.arcTo(x+w,y,x+w,y+h,q);ctx.arcTo(x+w,y+h,x,y+h,q);ctx.arcTo(x,y+h,x,y,q);ctx.arcTo(x,y,x+w,y,q);ctx.closePath()}
+function machineDraw(){const m=room.machine,cx=m.x+80,cy=m.y+50,a=performance.now()/520;glow(cx,cy,190,'rgba(99,232,255,A)',.09+pulse*.12);ctx.save();rr(m.x,m.y,m.w,m.h,19);ctx.fillStyle='#0f1b2b';ctx.fill();ctx.strokeStyle='#92c2ff55';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(cx,cy-8,33,0,TAU);ctx.fillStyle='#06131f';ctx.fill();ctx.strokeStyle='#63e8ff';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.arc(cx,cy-8,22,a,a+4.6);ctx.strokeStyle='#c1f8ff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#e8faff';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.fillText('CLONE CORE',cx,cy+50);ctx.textAlign='left';ctx.restore()}
+function actor(e,clone){glow(e.x,e.y,75,clone?'rgba(99,232,255,A)':'rgba(235,246,255,A)',clone?.13:.07);ctx.save();ctx.shadowBlur=18;ctx.shadowColor=clone?'#63e8ff':'#eef6ff';ctx.fillStyle=clone?'#64ddf7':'#edf5ff';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,TAU);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#0a1322';ctx.beginPath();ctx.arc(e.x-5,e.y-2,2.2,0,TAU);ctx.arc(e.x+5,e.y-2,2.2,0,TAU);ctx.fill();ctx.strokeStyle=clone?'#d2fcff':'#fff';ctx.stroke();ctx.restore()}
+function draw(){const cam={x:clamp(player.x-W/2,0,WORLD.w-W),y:clamp(player.y-H/2,0,WORLD.h-H)};ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-cam.x,-cam.y);const bg=ctx.createLinearGradient(0,0,WORLD.w,WORLD.h);bg.addColorStop(0,'#0a1321');bg.addColorStop(.5,'#09111c');bg.addColorStop(1,'#050911');ctx.fillStyle=bg;ctx.fillRect(0,0,WORLD.w,WORLD.h);stars.forEach(s=>{ctx.fillStyle=`rgba(164,213,255,${s.a})`;ctx.fillRect(s.x,s.y,s.s,s.s)});ctx.fillStyle='#101b2a';ctx.fillRect(94,94,1572,792);ctx.strokeStyle='#74a8e51c';ctx.lineWidth=1;for(let X=112;X<1660;X+=44){ctx.beginPath();ctx.moveTo(X,94);ctx.lineTo(X,886);ctx.stroke()}for(let Y=112;Y<882;Y+=44){ctx.beginPath();ctx.moveTo(94,Y);ctx.lineTo(1666,Y);ctx.stroke()}glow(420,330,360,'rgba(75,145,255,A)',.12);glow(1160,560,430,'rgba(99,232,255,A)',.08);room.walls.forEach(w=>{rr(w.x,w.y,w.w,w.h,7);ctx.fillStyle='#283951';ctx.fill();ctx.strokeStyle='#b2d8ff2a';ctx.stroke()});[{x:70,y:70,w:1620,h:24},{x:70,y:886,w:1620,h:24},{x:70,y:70,w:24,h:840},{x:1666,y:70,w:24,h:840}].forEach(w=>{rr(w.x,w.y,w.w,w.h,7);ctx.fillStyle='#283951';ctx.fill();ctx.strokeStyle='#b2d8ff2a';ctx.stroke()});room.plates.forEach((p,i)=>{glow(p.x+65,p.y+30,120,p.held?'rgba(118,255,193,A)':'rgba(255,198,110,A)',p.held?.16:.09);rr(p.x,p.y,p.w,p.h,13);ctx.fillStyle=p.held?'#174a3a':'#48371e';ctx.fill();ctx.strokeStyle=p.held?'#76ffc1':'#ffc66e';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=p.held?'#76ffc1':'#ffc66e';ctx.globalAlpha=.55+.35*Math.sin(performance.now()/170+i);ctx.fillRect(p.x+12,p.y+27,106,6);ctx.globalAlpha=1;ctx.fillStyle='#e6effb';ctx.font='800 10px system-ui';ctx.fillText('PLATE '+(i+1),p.x+10,p.y-9)});machineDraw();room.doors.forEach(drawDoor);glow(room.exit.x+room.exit.w/2,room.exit.y+room.exit.h/2,240,'rgba(118,255,193,A)',.11);ctx.save();rr(room.exit.x,room.exit.y,room.exit.w,room.exit.h,20);ctx.strokeStyle='#76ffc1';ctx.lineWidth=3;ctx.shadowBlur=20;ctx.shadowColor='#76ffc1';ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#76ffc1';ctx.font='900 25px system-ui';ctx.fillText('EXIT',room.exit.x+room.exit.w/2-31,room.exit.y+room.exit.h/2+8);ctx.restore();clones.forEach(c=>{ctx.save();ctx.strokeStyle='#63e8ff2a';ctx.lineWidth=3;ctx.setLineDash([5,9]);ctx.beginPath();for(let i=0;i<c.path.length;i+=8){let p=c.path[i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.stroke();ctx.restore()});clones.forEach(c=>actor(c,true));actor(player,false);parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle='#c9f5ff';ctx.fillRect(p.x,p.y,p.size,p.size)});ctx.globalAlpha=1;ctx.restore();const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.16,W/2,H/2,Math.max(W,H)*.72);v.addColorStop(0,'transparent');v.addColorStop(1,'#00000085');ctx.fillStyle=v;ctx.fillRect(0,0,W,H)}
+
+
+function drawDoor(d){
+  const progress=clamp(d.open,0,1);
+  ctx.save();
+
+  // The dark frame sits exactly in the wall opening.
+  rr(d.x-2,d.y-2,d.w+4,d.h+4,4);
+  ctx.fillStyle='#0a1422';
+  ctx.fill();
+
+  // Clip the sliding red panel to the real gap, so it retracts behind the upper wall.
+  ctx.beginPath();
+  ctx.rect(d.x,d.y,d.w,d.h);
+  ctx.clip();
+
+  const panelY=d.y-d.h*progress;
+  const panel=ctx.createLinearGradient(d.x,0,d.x+d.w,0);
+  panel.addColorStop(0,'#35182f');
+  panel.addColorStop(.5,'#70264d');
+  panel.addColorStop(1,'#35182f');
+
+  ctx.fillStyle=panel;
+  ctx.fillRect(d.x,panelY,d.w,d.h);
+
+  ctx.strokeStyle='#ff75ae';
+  ctx.lineWidth=2;
+  ctx.strokeRect(d.x+1,panelY+1,d.w-2,d.h-2);
+
+  // Bright safety strips make the closed barrier easy to see.
+  ctx.fillStyle='rgba(255,173,211,.65)';
+  ctx.fillRect(d.x+3,panelY+5,2,Math.max(0,d.h-10));
+  ctx.fillStyle='rgba(255,117,174,.8)';
+  ctx.fillRect(d.x+3,panelY+d.h-5,d.w-6,2);
+
+  ctx.restore();
+}
+
+function drawWallGate(g){
+  const panelHeight=g.h*g.progress;
+  if(panelHeight<1)return;
+  ctx.save();
+  const grad=ctx.createLinearGradient(g.x,0,g.x+g.w,0);
+  grad.addColorStop(0,'#1c2b40');
+  grad.addColorStop(.48,'#405671');
+  grad.addColorStop(1,'#1b2b40');
+  rr(g.x,g.y,g.w,panelHeight,Math.min(5,g.w/3));
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.strokeStyle='rgba(190,222,255,.62)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='rgba(205,235,255,.35)';
+  ctx.fillRect(g.x+4,g.y+5,2,Math.max(0,panelHeight-10));
+  ctx.fillStyle='rgba(5,12,22,.55)';
+  ctx.fillRect(g.x+g.w-5,g.y+5,2,Math.max(0,panelHeight-10));
+  if(panelHeight>25){
+    ctx.fillStyle='rgba(115,220,255,.75)';
+    ctx.fillRect(g.x+3,g.y+panelHeight-5,g.w-6,2);
+  }
+  ctx.restore();
+}
+function ui(){document.getElementById('roomNo').textContent=`${level+1} / 3`;document.getElementById('cloneNo').textContent=totalClones;const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60);document.getElementById('runTime').textContent=`${m}:${String(s).padStart(2,'0')}`;document.getElementById('sync').textContent=`${Math.max(0,100-clones.length*5)}%`;let held=room.plates.filter(p=>p.held).length,txt='record your route and activate a plate';if(held>0&&held<room.plates.length)txt=`${held} / ${room.plates.length} plates active`;if(allHeld())txt='all plates active — reach the exit';if(nearMachine())document.getElementById('prompt').classList.add('show'),document.getElementById('prompt').textContent=clones.length>=6?'Clone limit reached':'Press E — create replay clone';else document.getElementById('prompt').classList.remove('show');document.getElementById('objectiveText').textContent=txt}
+function resetAll(){level=0;totalClones=0;elapsed=0;loadLevel()}function finish(){started=false;document.getElementById('finalClones').textContent=totalClones;const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60);document.getElementById('finalTime').textContent=`${m}:${String(s).padStart(2,'0')}`;document.getElementById('win').classList.remove('hidden')}
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;resetAll()};document.getElementById('againBtn').onclick=()=>{document.getElementById('win').classList.add('hidden');started=true;resetAll()};loadLevel();function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
