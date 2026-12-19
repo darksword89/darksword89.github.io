@@ -446,6 +446,18 @@ Math.min(canvas.height-50,player.y)
 );
 }
 
+function finishGame(resultMessage){
+
+if(gameOver) return;
+
+gameOver = true;
+paused = false;
+message.innerText = resultMessage;
+restartButton.innerText = 'RESTART';
+restartButton.style.display = 'block';
+
+}
+
 function updateEnemies(){
 
 if(robotFreezeTimer > 0){
@@ -515,13 +527,7 @@ playerHealth + '%';
 
 if(playerHealth <= 0){
 
-gameOver = true;
-
-restartButton.style.display =
-'block';
-
-message.innerText =
-'GAME OVER';
+finishGame('GAME OVER');
 }
 }
 });
@@ -565,10 +571,7 @@ enemyIndex,
 1
 );
 
-gameOver = true;
-
-message.innerText =
-'🏆 YOU WIN 🏆';
+finishGame('🏆 YOU WIN 🏆');
 
 flashEffect = 120;
 
