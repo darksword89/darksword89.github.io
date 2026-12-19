@@ -352,15 +352,24 @@ footer{max-width:1136px;margin:0 auto 30px;padding:19px 22px 26px}
   function creatureAccessorySvg(body,features){
     var svg=svgElement('svg',{class:'feature-layer',viewBox:'0 0 600 600',preserveAspectRatio:'none','aria-hidden':'true',focusable:'false'});
     var defs=svgElement('defs',{});
-    var wingGradient=svgElement('linearGradient',{id:'creatureWingGradient',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
-    [['0%','#fffdf4'],['48%','#bcecff'],['100%','#8c79ef']].forEach(function(stop){
+    var wingGradient=svgElement('linearGradient',{id:'creatureWingGradient',x1:'12%',y1:'5%',x2:'88%',y2:'95%'});
+    [['0%','#fffaf0'],['36%','#d9f4ff'],['72%','#a9b9f4'],['100%','#8275c9']].forEach(function(stop){
       wingGradient.appendChild(svgElement('stop',{offset:stop[0],'stop-color':stop[1]}));
     });
-    var tailGradient=svgElement('linearGradient',{id:'creatureTailGradient',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
-    [['0%','#b6ef72'],['100%','#27975c']].forEach(function(stop){
+    var featherGradient=svgElement('linearGradient',{id:'creatureFeatherGradient',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+    [['0%','#ffffff'],['100%','#9ec9ec']].forEach(function(stop){
+      featherGradient.appendChild(svgElement('stop',{offset:stop[0],'stop-color':stop[1]}));
+    });
+    var tailGradient=svgElement('linearGradient',{id:'creatureTailGradient',x1:'0%',y1:'0%',x2:'90%',y2:'100%'});
+    [['0%','#c4ed79'],['42%','#73c65b'],['100%','#267d4a']].forEach(function(stop){
       tailGradient.appendChild(svgElement('stop',{offset:stop[0],'stop-color':stop[1]}));
     });
-    defs.appendChild(wingGradient);defs.appendChild(tailGradient);svg.appendChild(defs);
+    var leafGradient=svgElement('linearGradient',{id:'creatureLeafGradient',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+    [['0%','#c8ef86'],['55%','#78c85e'],['100%','#358b4d']].forEach(function(stop){
+      leafGradient.appendChild(svgElement('stop',{offset:stop[0],'stop-color':stop[1]}));
+    });
+    defs.appendChild(wingGradient);defs.appendChild(featherGradient);
+    defs.appendChild(tailGradient);defs.appendChild(leafGradient);svg.appendChild(defs);
     function accessoryGroup(feature,label,position){
       var group=svgElement('g',{
         'data-feature':feature,
@@ -374,39 +383,87 @@ footer{max-width:1136px;margin:0 auto 30px;padding:19px 22px 26px}
       return group;
     }
     if(features.indexOf('wings')!==-1){
-      var wingPos=creaturePositions[body].wings;
-      var wings=accessoryGroup('wings','Pair of feathered wings',wingPos);
-      var wingShape='M0 4 C-17 -30 -54 -77 -111 -75 C-93 -53 -104 -32 -78 -18 C-95 2 -64 24 -39 9 C-26 29 -7 22 0 4 Z';
-      var wingDetail='M-8 -1 Q-37 -39 -83 -54 M-9 7 Q-39 -12 -69 -13 M-9 13 Q-27 14 -45 25';
-      wings.appendChild(svgElement('path',{d:wingShape,fill:'url(#creatureWingGradient)',stroke:'#5369b7','stroke-width':'5','stroke-linejoin':'round'}));
-      wings.appendChild(svgElement('path',{d:wingShape,transform:'scale(-1 1)',fill:'url(#creatureWingGradient)',stroke:'#5369b7','stroke-width':'5','stroke-linejoin':'round'}));
-      wings.appendChild(svgElement('path',{d:wingDetail,fill:'none',stroke:'#7897d8','stroke-width':'4','stroke-linecap':'round'}));
-      wings.appendChild(svgElement('path',{d:wingDetail,transform:'scale(-1 1)',fill:'none',stroke:'#7897d8','stroke-width':'4','stroke-linecap':'round'}));
+      var wings=accessoryGroup('wings','Natural feathered wings',creaturePositions[body].wings);
+      var pair=svgElement('g',{});
+      var leftWing=svgElement('g',{});
+      leftWing.appendChild(svgElement('path',{
+        d:'M-5 9 C-25 -18 -42 -56 -96 -76 C-91 -53 -80 -38 -67 -27 C-82 -31 -93 -23 -88 -8 C-73 -6 -57 5 -44 21 C-28 13 -15 10 -5 9 Z',
+        fill:'url(#creatureWingGradient)',stroke:'#6476a6','stroke-width':'4','stroke-linejoin':'round'
+      }));
+      [
+        'M-15 5 Q-37 -25 -78 -63 Q-62 -29 -40 4 Z',
+        'M-29 10 Q-53 -9 -84 -28 Q-65 -3 -45 15 Z',
+        'M-45 13 Q-60 3 -78 -5 Q-61 15 -49 21 Z',
+        'M-34 -5 Q-48 -31 -66 -47 Q-55 -20 -40 3 Z'
+      ].forEach(function(path,index){
+        leftWing.appendChild(svgElement('path',{d:path,fill:index%2?'#b8d9f0':'url(#creatureFeatherGradient)',stroke:'#819fc9','stroke-width':'2','stroke-linejoin':'round'}));
+      });
+      leftWing.appendChild(svgElement('path',{d:'M-8 7 Q-39 -24 -83 -61',fill:'none',stroke:'#7188b8','stroke-width':'2.5','stroke-linecap':'round',opacity:'.85'}));
+      pair.appendChild(leftWing);
+      pair.appendChild(svgElement('use',{href:'#unusedWing'}));
+      var rightWing=svgElement('g',{transform:'scale(-1 1)'});
+      Array.from(leftWing.childNodes).forEach(function(node){rightWing.appendChild(node.cloneNode(true))});
+      pair.appendChild(rightWing);
+      wings.appendChild(pair);
       svg.appendChild(wings);
     }
     if(features.indexOf('dino tail')!==-1){
-      var tail=accessoryGroup('dino tail','Green dinosaur tail',creaturePositions[body]['dino tail']);
-      tail.appendChild(svgElement('path',{d:'M0 0 C31 -5 47 -39 83 -45 C78 -25 96 -16 129 -23 C111 -1 83 15 52 17 C29 18 12 10 0 5 Z',fill:'url(#creatureTailGradient)',stroke:'#26764b','stroke-width':'6','stroke-linejoin':'round'}));
-      tail.appendChild(svgElement('path',{d:'M38 -17 L43 -39 L59 -22 L69 -47 L83 -23 L96 -42 L108 -21',fill:'#8bdc56',stroke:'#26764b','stroke-width':'4','stroke-linejoin':'round'}));
-      tail.appendChild(svgElement('path',{d:'M21 5 Q57 -2 91 -18',fill:'none',stroke:'#d8f8a5','stroke-width':'5','stroke-linecap':'round',opacity:'.8'}));
+      var tail=accessoryGroup('dino tail','Larger green dinosaur tail with scales and back spikes',creaturePositions[body]['dino tail']);
+      var tailArt=svgElement('g',{transform:'scale(1.14)'});
+      tailArt.appendChild(svgElement('path',{
+        d:'M0 0 C21 -7 42 -24 62 -37 C82 -49 103 -46 130 -32 C116 -22 111 -13 118 -7 C102 5 82 16 59 20 C34 24 14 14 0 7 Z',
+        fill:'url(#creatureTailGradient)',stroke:'#236b43','stroke-width':'5.5','stroke-linejoin':'round'
+      }));
+      tailArt.appendChild(svgElement('path',{
+        d:'M19 -8 C40 -15 57 -31 76 -38 C91 -43 104 -40 115 -34',
+        fill:'none',stroke:'#d5f3a0','stroke-width':'4','stroke-linecap':'round',opacity:'.8'
+      }));
+      [
+        'M37 -19 C43 -31 51 -34 58 -28 C59 -20 52 -15 37 -19 Z',
+        'M59 -29 C66 -43 75 -45 81 -37 C81 -29 73 -25 59 -29 Z',
+        'M82 -35 C91 -47 100 -46 104 -37 C101 -30 92 -28 82 -35 Z',
+        'M36 1 C43 -8 53 -8 58 -1 C56 7 46 9 36 1 Z',
+        'M63 -3 C70 -13 80 -13 85 -5 C82 3 72 5 63 -3 Z'
+      ].forEach(function(path){
+        tailArt.appendChild(svgElement('path',{d:path,fill:'#a9df69',stroke:'#4d9b4c','stroke-width':'2.2','stroke-linejoin':'round',opacity:'.92'}));
+      });
+      tailArt.appendChild(svgElement('path',{
+        d:'M37 -34 L43 -55 L56 -39 L68 -63 L79 -42 L91 -57 L101 -37',
+        fill:'#83c957',stroke:'#347d46','stroke-width':'4','stroke-linejoin':'round'
+      }));
+      tailArt.appendChild(svgElement('path',{
+        d:'M29 9 Q55 17 83 5',fill:'none',stroke:'#d9f5a7','stroke-width':'3','stroke-linecap':'round',opacity:'.75'
+      }));
+      tail.appendChild(tailArt);
       svg.appendChild(tail);
     }
     if(features.indexOf('leaf crown')!==-1){
-      var crown=accessoryGroup('leaf crown','Leafy crown',creaturePositions[body]['leaf crown']);
-      crown.appendChild(svgElement('path',{d:'M-76 17 Q0 -29 76 17',fill:'none',stroke:'#4b9b47','stroke-width':'9','stroke-linecap':'round'}));
-      crown.appendChild(svgElement('path',{d:'M-70 13 C-92 -12 -79 -31 -57 -24 C-47 -8 -53 6 -70 13 Z',fill:'#73cb68',stroke:'#388b4b','stroke-width':'3'}));
-      crown.appendChild(svgElement('path',{d:'M-39 -5 C-54 -36 -33 -48 -15 -34 C-11 -16 -23 -5 -39 -5 Z',fill:'#9cdd62',stroke:'#388b4b','stroke-width':'3'}));
-      crown.appendChild(svgElement('path',{d:'M-4 -15 C-12 -49 12 -55 27 -34 C25 -16 10 -8 -4 -15 Z',fill:'#6ecb70',stroke:'#388b4b','stroke-width':'3'}));
-      crown.appendChild(svgElement('path',{d:'M31 -5 C31 -37 57 -43 68 -20 C64 -3 47 4 31 -5 Z',fill:'#a4df68',stroke:'#388b4b','stroke-width':'3'}));
-      crown.appendChild(svgElement('path',{d:'M-65 5 L-59 -14 M-35 -4 L-28 -26 M4 -14 L11 -37 M42 -5 L54 -27',fill:'none',stroke:'#e5ffc0','stroke-width':'3','stroke-linecap':'round'}));
+      var crown=accessoryGroup('leaf crown','Detailed leafy crown',creaturePositions[body]['leaf crown']);
+      crown.appendChild(svgElement('path',{d:'M-76 18 Q-42 -12 0 -16 Q42 -12 76 18',fill:'none',stroke:'#79533a','stroke-width':'8','stroke-linecap':'round'}));
+      var leaves=[
+        {d:'M-66 11 C-93 -7 -91 -32 -68 -34 C-49 -22 -52 -1 -66 11 Z',vein:'M-67 8 Q-73 -10 -70 -29'},
+        {d:'M-39 -5 C-62 -30 -50 -53 -28 -49 C-13 -32 -22 -12 -39 -5 Z',vein:'M-39 -8 Q-42 -28 -31 -45'},
+        {d:'M-7 -15 C-22 -43 -5 -62 14 -49 C25 -30 13 -14 -7 -15 Z',vein:'M-7 -17 Q-3 -35 8 -46'},
+        {d:'M27 -8 C20 -38 42 -54 59 -35 C65 -15 47 -4 27 -8 Z',vein:'M29 -11 Q40 -30 54 -33'},
+        {d:'M58 9 C48 -18 68 -36 86 -22 C96 -3 77 11 58 9 Z',vein:'M61 6 Q73 -8 82 -20'}
+      ];
+      leaves.forEach(function(leaf,index){
+        crown.appendChild(svgElement('path',{d:leaf.d,fill:'url(#creatureLeafGradient)',stroke:'#347e49','stroke-width':'2.5','stroke-linejoin':'round'}));
+        crown.appendChild(svgElement('path',{d:leaf.vein,fill:'none',stroke:'#e1f7ad','stroke-width':'2.2','stroke-linecap':'round'}));
+      });
+      crown.appendChild(svgElement('path',{d:'M-70 14 Q0 -21 73 14',fill:'none',stroke:'#b7e27b','stroke-width':'2','stroke-linecap':'round',opacity:'.8'}));
       svg.appendChild(crown);
     }
     if(features.indexOf('sparkles')!==-1){
-      var sparkle=accessoryGroup('sparkles','Sparkles',creaturePositions[body].sparkles);
+      var sparkle=accessoryGroup('Soft glowing sparkles','Soft glowing sparkles',creaturePositions[body].sparkles);
       function star(x,y,size,fill){
-        sparkle.appendChild(svgElement('path',{d:'M'+x+' '+(y-size)+' Q'+(x+size*.16)+' '+(y-size*.16)+' '+(x+size)+' '+y+' Q'+(x+size*.16)+' '+(y+size*.16)+' '+x+' '+(y+size)+' Q'+(x-size*.16)+' '+(y+size*.16)+' '+(x-size)+' '+y+' Q'+(x-size*.16)+' '+(y-size*.16)+' '+x+' '+(y-size)+' Z',fill:fill,stroke:'#fff','stroke-width':'3','stroke-linejoin':'round'}));
+        sparkle.appendChild(svgElement('circle',{cx:x,cy:y,r:size*1.45,fill:fill,opacity:'.15'}));
+        sparkle.appendChild(svgElement('path',{
+          d:'M'+x+' '+(y-size)+' Q'+(x+size*.16)+' '+(y-size*.16)+' '+(x+size)+' '+y+' Q'+(x+size*.16)+' '+(y+size*.16)+' '+x+' '+(y+size)+' Q'+(x-size*.16)+' '+(y+size*.16)+' '+(x-size)+' '+y+' Q'+(x-size*.16)+' '+(y-size*.16)+' '+x+' '+(y-size)+' Z',
+          fill:fill,stroke:'#fff','stroke-width':'2.5','stroke-linejoin':'round'
+        }));
       }
-      star(0,0,18,'#ffd65a');star(43,-28,12,'#ff80cb');star(-35,29,10,'#65c9ff');
+      star(0,0,15,'#ffe18a');star(42,-27,10,'#ffc4e4');star(-34,27,9,'#bcecff');
       svg.appendChild(sparkle);
     }
     return svg;
