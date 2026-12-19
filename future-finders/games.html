@@ -400,7 +400,6 @@ footer{max-width:1136px;margin:0 auto 30px;padding:19px 22px 26px}
       });
       leftWing.appendChild(svgElement('path',{d:'M-8 7 Q-39 -24 -83 -61',fill:'none',stroke:'#7188b8','stroke-width':'2.5','stroke-linecap':'round',opacity:'.85'}));
       pair.appendChild(leftWing);
-      pair.appendChild(svgElement('use',{href:'#unusedWing'}));
       var rightWing=svgElement('g',{transform:'scale(-1 1)'});
       Array.from(leftWing.childNodes).forEach(function(node){rightWing.appendChild(node.cloneNode(true))});
       pair.appendChild(rightWing);
