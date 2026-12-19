@@ -71,7 +71,14 @@ textarea.field{min-height:92px;resize:vertical}
 .choice{border:2px solid #d7e4fa;background:#fff;color:var(--ink);font-size:14px;padding:9px 11px;min-height:42px}
 .choice[aria-pressed="true"],.choice.selected{background:#e6f6ff;border-color:#1687ef;box-shadow:inset 0 0 0 1px #1687ef}.choice:not(:disabled):active,.primary:active,.secondary:active{transform:scale(.98)}.choice:disabled{cursor:default;opacity:.7}.primary,.secondary,.choice{transition:transform .15s ease,box-shadow .15s ease,background .15s ease}.status:not(:empty){padding:10px 12px;border-radius:11px;background:#eaf9f0;border:1px solid #c7efd5}.game-card .counter{display:inline-block;background:#f0eaff;border-radius:999px;padding:4px 9px}
 .choice[aria-pressed="true"]{color:#0c438f}
-.big-preview{position:relative;width:100%;aspect-ratio:1/1;min-height:0;display:block;overflow:hidden;border-radius:15px;background:#eaf6ff;border:1px solid #deedff;margin-bottom:9px}.big-preview .animal-photo{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;transition:filter .25s ease,transform .35s ease}.big-preview:hover .animal-photo{transform:none}.big-preview .animal-photo{image-rendering:auto;backface-visibility:hidden}.big-preview .feature-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}.big-preview .feature-overlay{position:absolute;display:grid;place-items:center;font-size:clamp(27px,4.5vw,43px);line-height:1;filter:drop-shadow(0 3px 3px #15304b90)}.big-preview .feature-wings{left:1%;top:36%;font-size:clamp(36px,6vw,60px);transform:rotate(-15deg)}.big-preview .feature-tail{right:0;bottom:13%;font-size:clamp(31px,5vw,49px);transform:rotate(22deg)}.big-preview .feature-sparkles{right:8%;top:12%;font-size:clamp(34px,5vw,48px)}.big-preview .feature-crown{left:50%;top:1%;transform:translateX(-50%);font-size:clamp(32px,5vw,46px)}.big-preview[data-animal="unicorn"] .feature-crown{left:13%;top:12%;transform:none}.big-preview[data-animal="unicorn"] .feature-wings{left:0;top:27%;transform:rotate(-25deg)}.big-preview[data-animal="unicorn"] .feature-tail{right:2%;bottom:34%;transform:rotate(30deg)}.big-preview[data-animal="unicorn"] .feature-sparkles{right:7%;top:8%}.big-preview[data-animal="frog"] .feature-crown{top:7%;left:50%}.big-preview[data-animal="frog"] .feature-wings{top:38%}.preview-caption{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.big-preview{position:relative;width:100%;aspect-ratio:1/1;min-height:0;display:block;overflow:hidden;border-radius:15px;background:#eaf6ff;border:1px solid #deedff;margin-bottom:9px}
+.big-preview .animal-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:14px;image-rendering:auto;backface-visibility:hidden}
+.big-preview .feature-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.big-preview .feature-layer [data-feature]{pointer-events:visiblePainted;cursor:grab;touch-action:none;filter:drop-shadow(0 4px 3px #15304b55)}
+.big-preview .feature-layer [data-feature]:active{cursor:grabbing}
+.big-preview .feature-layer [data-feature]:focus-visible{filter:drop-shadow(0 0 5px #1687ef)}
+.preview-caption{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.preview-instruction{font-size:12px;color:#52698f;margin:0 0 12px}
 .game-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .game-actions button{flex:0 1 auto}
 .status{font-weight:750;color:#17663e;margin:12px 0 0;min-height:24px;font-size:14px}
@@ -121,6 +128,7 @@ footer{max-width:1136px;margin:0 auto 30px;padding:19px 22px 26px}
       <div class="play-area">
         <div class="big-preview" id="creature-preview" aria-live="polite" role="img" aria-label="Your creature preview"><span aria-hidden="true">🐱 🪽 ✨</span></div>
         <div class="preview-caption" id="creature-caption">Your creature will appear here.</div>
+        <p class="preview-instruction">Drag any accessory to position it on your animal.</p>
         <label for="creature-name">Give your creature a name</label><input class="field" id="creature-name" maxlength="24" placeholder="e.g. Starwhisker">
         <label>Choose a body</label>
         <div class="choice-row" id="creature-bodies">
@@ -329,6 +337,80 @@ footer{max-width:1136px;margin:0 auto 30px;padding:19px 22px 26px}
   function safeText(value){return String(value).replace(/[<>]/g,'');}
   selectOne('creature-bodies',function(){markPlayed('creature');updateCreaturePicture()});
   selectMany('creature-extras',function(){markPlayed('creature');updateCreaturePicture()});
+  var creaturePositions={
+    cat:{wings:{x:300,y:325},'dino tail':{x:425,y:390},'leaf crown':{x:300,y:120},sparkles:{x:465,y:125}},
+    fox:{wings:{x:300,y:320},'dino tail':{x:445,y:385},'leaf crown':{x:300,y:112},sparkles:{x:465,y:125}},
+    frog:{wings:{x:300,y:330},'dino tail':{x:430,y:390},'leaf crown':{x:300,y:120},sparkles:{x:465,y:135}},
+    unicorn:{wings:{x:285,y:255},'dino tail':{x:430,y:360},'leaf crown':{x:112,y:115},sparkles:{x:475,y:115}}
+  };
+  var svgNamespace='http://www.w3.org/2000/svg';
+  function svgElement(tag,attributes){
+    var node=document.createElementNS(svgNamespace,tag);
+    Object.keys(attributes||{}).forEach(function(key){node.setAttribute(key,String(attributes[key]))});
+    return node;
+  }
+  function creatureAccessorySvg(body,features){
+    var svg=svgElement('svg',{class:'feature-layer',viewBox:'0 0 600 600',preserveAspectRatio:'none','aria-hidden':'true',focusable:'false'});
+    var defs=svgElement('defs',{});
+    var wingGradient=svgElement('linearGradient',{id:'creatureWingGradient',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+    [['0%','#fffdf4'],['48%','#bcecff'],['100%','#8c79ef']].forEach(function(stop){
+      wingGradient.appendChild(svgElement('stop',{offset:stop[0],'stop-color':stop[1]}));
+    });
+    var tailGradient=svgElement('linearGradient',{id:'creatureTailGradient',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+    [['0%','#b6ef72'],['100%','#27975c']].forEach(function(stop){
+      tailGradient.appendChild(svgElement('stop',{offset:stop[0],'stop-color':stop[1]}));
+    });
+    defs.appendChild(wingGradient);defs.appendChild(tailGradient);svg.appendChild(defs);
+    function accessoryGroup(feature,label,position){
+      var group=svgElement('g',{
+        'data-feature':feature,
+        transform:'translate('+position.x+' '+position.y+')',
+        role:'button',
+        tabindex:'0',
+        'aria-label':label+'. Drag to move it on your creature, or use the arrow keys.'
+      });
+      group.style.pointerEvents='visiblePainted';
+      group.style.touchAction='none';
+      return group;
+    }
+    if(features.indexOf('wings')!==-1){
+      var wingPos=creaturePositions[body].wings;
+      var wings=accessoryGroup('wings','Pair of feathered wings',wingPos);
+      var wingShape='M0 4 C-17 -30 -54 -77 -111 -75 C-93 -53 -104 -32 -78 -18 C-95 2 -64 24 -39 9 C-26 29 -7 22 0 4 Z';
+      var wingDetail='M-8 -1 Q-37 -39 -83 -54 M-9 7 Q-39 -12 -69 -13 M-9 13 Q-27 14 -45 25';
+      wings.appendChild(svgElement('path',{d:wingShape,fill:'url(#creatureWingGradient)',stroke:'#5369b7','stroke-width':'5','stroke-linejoin':'round'}));
+      wings.appendChild(svgElement('path',{d:wingShape,transform:'scale(-1 1)',fill:'url(#creatureWingGradient)',stroke:'#5369b7','stroke-width':'5','stroke-linejoin':'round'}));
+      wings.appendChild(svgElement('path',{d:wingDetail,fill:'none',stroke:'#7897d8','stroke-width':'4','stroke-linecap':'round'}));
+      wings.appendChild(svgElement('path',{d:wingDetail,transform:'scale(-1 1)',fill:'none',stroke:'#7897d8','stroke-width':'4','stroke-linecap':'round'}));
+      svg.appendChild(wings);
+    }
+    if(features.indexOf('dino tail')!==-1){
+      var tail=accessoryGroup('dino tail','Green dinosaur tail',creaturePositions[body]['dino tail']);
+      tail.appendChild(svgElement('path',{d:'M0 0 C31 -5 47 -39 83 -45 C78 -25 96 -16 129 -23 C111 -1 83 15 52 17 C29 18 12 10 0 5 Z',fill:'url(#creatureTailGradient)',stroke:'#26764b','stroke-width':'6','stroke-linejoin':'round'}));
+      tail.appendChild(svgElement('path',{d:'M38 -17 L43 -39 L59 -22 L69 -47 L83 -23 L96 -42 L108 -21',fill:'#8bdc56',stroke:'#26764b','stroke-width':'4','stroke-linejoin':'round'}));
+      tail.appendChild(svgElement('path',{d:'M21 5 Q57 -2 91 -18',fill:'none',stroke:'#d8f8a5','stroke-width':'5','stroke-linecap':'round',opacity:'.8'}));
+      svg.appendChild(tail);
+    }
+    if(features.indexOf('leaf crown')!==-1){
+      var crown=accessoryGroup('leaf crown','Leafy crown',creaturePositions[body]['leaf crown']);
+      crown.appendChild(svgElement('path',{d:'M-76 17 Q0 -29 76 17',fill:'none',stroke:'#4b9b47','stroke-width':'9','stroke-linecap':'round'}));
+      crown.appendChild(svgElement('path',{d:'M-70 13 C-92 -12 -79 -31 -57 -24 C-47 -8 -53 6 -70 13 Z',fill:'#73cb68',stroke:'#388b4b','stroke-width':'3'}));
+      crown.appendChild(svgElement('path',{d:'M-39 -5 C-54 -36 -33 -48 -15 -34 C-11 -16 -23 -5 -39 -5 Z',fill:'#9cdd62',stroke:'#388b4b','stroke-width':'3'}));
+      crown.appendChild(svgElement('path',{d:'M-4 -15 C-12 -49 12 -55 27 -34 C25 -16 10 -8 -4 -15 Z',fill:'#6ecb70',stroke:'#388b4b','stroke-width':'3'}));
+      crown.appendChild(svgElement('path',{d:'M31 -5 C31 -37 57 -43 68 -20 C64 -3 47 4 31 -5 Z',fill:'#a4df68',stroke:'#388b4b','stroke-width':'3'}));
+      crown.appendChild(svgElement('path',{d:'M-65 5 L-59 -14 M-35 -4 L-28 -26 M4 -14 L11 -37 M42 -5 L54 -27',fill:'none',stroke:'#e5ffc0','stroke-width':'3','stroke-linecap':'round'}));
+      svg.appendChild(crown);
+    }
+    if(features.indexOf('sparkles')!==-1){
+      var sparkle=accessoryGroup('sparkles','Sparkles',creaturePositions[body].sparkles);
+      function star(x,y,size,fill){
+        sparkle.appendChild(svgElement('path',{d:'M'+x+' '+(y-size)+' Q'+(x+size*.16)+' '+(y-size*.16)+' '+(x+size)+' '+y+' Q'+(x+size*.16)+' '+(y+size*.16)+' '+x+' '+(y+size)+' Q'+(x-size*.16)+' '+(y+size*.16)+' '+(x-size)+' '+y+' Q'+(x-size*.16)+' '+(y-size*.16)+' '+x+' '+(y-size)+' Z',fill:fill,stroke:'#fff','stroke-width':'3','stroke-linejoin':'round'}));
+      }
+      star(0,0,18,'#ffd65a');star(43,-28,12,'#ff80cb');star(-35,29,10,'#65c9ff');
+      svg.appendChild(sparkle);
+    }
+    return svg;
+  }
   function updateCreaturePicture(){
     var bodyButton=document.querySelector('#creature-bodies .choice[aria-pressed="true"]');
     var extraButtons=Array.from(document.querySelectorAll('#creature-extras .choice[aria-pressed="true"]'));
@@ -344,23 +426,60 @@ footer{max-width:1136px;margin:0 auto 30px;padding:19px 22px 26px}
     photo.alt='Realistic '+(animalNames[body]||'cat')+' standing in a colourful enchanted landscape';
     photo.loading='lazy';
     photo.decoding='async';
-    photo.addEventListener('error',function(){preview.replaceChildren(document.createTextNode((bodyButton?bodyButton.dataset.emoji:'🐱')+' '+extras.map(function(feature){var symbols={wings:'🪽','dino tail':'🦖',sparkles:'✨','leaf crown':'🌿'};return symbols[feature]||''}).join(' ')));caption.textContent='Picture unavailable right now, but your creature is still ready to imagine!';},{once:true});
-    var layer=document.createElement('div');
-    layer.className='feature-layer';
-    layer.setAttribute('aria-hidden','true');
-    var featureStyles={'wings':{symbol:'🪽',className:'feature-wings'},'dino tail':{symbol:'🦖',className:'feature-tail'},'sparkles':{symbol:'✨',className:'feature-sparkles'},'leaf crown':{symbol:'🌿',className:'feature-crown'}};
-    extras.forEach(function(feature){
-      var style=featureStyles[feature];
-      if(!style)return;
-      var badge=document.createElement('span');
-      badge.className='feature-overlay '+style.className;
-      badge.textContent=style.symbol;
-      layer.appendChild(badge);
-    });
-    preview.replaceChildren(photo,layer);
+    photo.addEventListener('error',function(){
+      preview.replaceChildren(document.createTextNode((bodyButton?bodyButton.dataset.emoji:'🐱')+' '+extras.map(function(feature){var symbols={wings:'🪽','dino tail':'🦖',sparkles:'✨','leaf crown':'🌿'};return symbols[feature]||''}).join(' ')));
+      caption.textContent='Picture unavailable right now, but your creature is still ready to imagine!';
+    },{once:true});
+    var accessories=creatureAccessorySvg(body,extras);
+    preview.replaceChildren(photo,accessories);
     preview.dataset.animal=body;
     preview.setAttribute('aria-label','Realistic '+(animalNames[body]||'cat')+(extras.length?' with '+extras.join(', '):' with no extra features'));
     caption.textContent='Your '+(animalNames[body]||'cat')+(extras.length?' with '+extras.join(', '):' with no extra features')+' is taking shape!';
+    function svgPoint(event){
+      var point=accessories.createSVGPoint();
+      point.x=event.clientX;point.y=event.clientY;
+      var matrix=accessories.getScreenCTM();
+      return matrix?point.matrixTransform(matrix.inverse()):null;
+    }
+    var activeDrag=null;
+    function moveAccessory(feature,group,x,y){
+      var bounded={x:Math.max(25,Math.min(575,x)),y:Math.max(25,Math.min(575,y))};
+      creaturePositions[body][feature]=bounded;
+      group.setAttribute('transform','translate('+bounded.x+' '+bounded.y+')');
+    }
+    accessories.addEventListener('pointerdown',function(event){
+      var group=event.target.closest?event.target.closest('[data-feature]'):null;
+      if(!group)return;
+      var point=svgPoint(event);if(!point)return;
+      var feature=group.getAttribute('data-feature');
+      var current=creaturePositions[body][feature];
+      activeDrag={feature:feature,group:group,startX:point.x,startY:point.y,originX:current.x,originY:current.y};
+      group.style.cursor='grabbing';
+      event.preventDefault();
+      accessories.setPointerCapture(event.pointerId);
+    });
+    accessories.addEventListener('pointermove',function(event){
+      if(!activeDrag)return;
+      var point=svgPoint(event);if(!point)return;
+      moveAccessory(activeDrag.feature,activeDrag.group,activeDrag.originX+point.x-activeDrag.startX,activeDrag.originY+point.y-activeDrag.startY);
+    });
+    function stopDragging(){
+      if(activeDrag)activeDrag.group.style.cursor='grab';
+      activeDrag=null;
+    }
+    accessories.addEventListener('pointerup',stopDragging);
+    accessories.addEventListener('pointercancel',stopDragging);
+    accessories.querySelectorAll('[data-feature]').forEach(function(group){
+      group.addEventListener('keydown',function(event){
+        var moves={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]};
+        var shift=moves[event.key];
+        if(!shift)return;
+        event.preventDefault();
+        var feature=group.getAttribute('data-feature');
+        var position=creaturePositions[body][feature];
+        moveAccessory(feature,group,position.x+shift[0],position.y+shift[1]);
+      });
+    });
   }
   function createCreature(randomize){
     if(randomize){
